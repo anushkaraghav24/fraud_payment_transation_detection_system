@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Transaction Fraud Detection</title>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f7f8fa;
+            color: #20242a;
+        }
+
+        button,
+        input,
+        select {
+            font-family: inherit;
+        }
+
+        .app {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+        }
+
+        /* =========================
+           SIDEBAR
+        ========================= */
+
+        .sidebar {
+            width: 180px;
+            background: #ffffff;
+            border-right: 1px solid #e5e7eb;
+            padding: 28px 18px;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            z-index: 10;
+        }
+
+        .brand {
+            padding: 0 8px 30px;
+        }
+
+        .brand h1 {
+            font-size: 17px;
+            line-height: 1.25;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .brand p {
+            margin-top: 6px;
+            font-size: 10px;
+            line-height: 1.4;
+            color: #8b929c;
+            letter-spacing: .3px;
+        }
+
+        .nav-title {
+            font-size: 9px;
+            font-weight: 700;
+            color: #a0a5ad;
+            text-transform: uppercase;
+            padding: 0 8px;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .nav {
+            list-style: none;
+        }
+
+        .nav li {
+            margin-bottom: 5px;
+        }
+
+        .nav button {
+            width: 100%;
+            border: none;
+            background: transparent;
+            padding: 10px 8px;
+            text-align: left;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #59616b;
+            font-size: 11px;
+            transition: .2s;
+        }
+
+        .nav button:hover {
+            background: #f4f5f7;
+            color: #222;
+        }
+
+        .nav button.active {
+            background: #f1f5ff;
+            color: #2563eb;
+            font-weight: 600;
+        }
+
+        /* =========================
+           MAIN CONTENT
+        ========================= */
+
+        .main {
+            margin-left: 180px;
+            width: calc(100% - 180px);
+            min-height: 100vh;
+            padding: 35px 30px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+        .page-header h2 {
+            font-size: 28px;
+            color: #20242a;
+            margin-bottom: 7px;
+        }
+
+        .page-header p {
+            color: #858b94;
+            font-size: 14px;
+        }
+
+        /* =========================
+           DASHBOARD
+        ========================= */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 22px;
+        }
+
+        .stat-card .label {
+            font-size: 13px;
+            color: #777f89;
+            margin-bottom: 12px;
+        }
+
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #20242a;
+        }
+
+        .stat-card .small {
+            margin-top: 7px;
+            font-size: 11px;
+            color: #999fa7;
+        }
+
+        .blue {
+            color: #2563eb !important;
+        }
+
+        .red {
+            color: #dc2626 !important;
+        }
+
+        .green {
+            color: #16a34a !important;
+        }
+
+        /* =========================
+           COMMON CARD
+        ========================= */
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-header h3 {
+            font-size: 17px;
+            color: #262b31;
+        }
+
+        .card-header span {
+            font-size: 11px;
+            color: #9aa0a8;
+        }
+
+        /* =========================
+           TRANSACTION ANALYSIS
+        ========================= */
+
+        .analysis-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #555d66;
+            margin-bottom: 7px;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            height: 43px;
+            border: 1px solid #dfe3e8;
+            border-radius: 7px;
+            background: #ffffff;
+            padding: 0 12px;
+            font-size: 13px;
+            color: #343a40;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, .08);
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        .analyze-btn {
+            margin-top: 22px;
+            width: 100%;
+            height: 45px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .analyze-btn:hover {
+            background: #1d4ed8;
+        }
+
+        /* =========================
+           RESULT
+        ========================= */
+
+        .result-panel {
+            min-height: 100%;
+        }
+
+        .result-box {
+            min-height: 300px;
+            border: 1px dashed #d9dde3;
+            border-radius: 8px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .result-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 15px;
+        }
+
+        .result-box h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .result-box p {
+            font-size: 12px;
+            color: #8a9199;
+            line-height: 1.6;
+        }
+
+        .prediction-value {
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .prediction-value strong {
+            font-size: 20px;
+        }
+
+        .probability {
+            margin-top: 18px;
+            font-size: 13px;
+        }
+
+        .probability strong {
+            display: block;
+            margin-top: 5px;
+            font-size: 24px;
+        }
+
+        .fraud-result {
+            color: #dc2626;
+        }
+
+        .safe-result {
+            color: #16a34a;
+        }
+
+        .risk-line {
+            width: 100%;
+            height: 8px;
+            background: #edf0f3;
+            border-radius: 20px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .risk-fill {
+            height: 100%;
+            transition: width .5s;
+        }
+
+        /* =========================
+           TABLES
+        ========================= */
+
+        .table-container {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #fafbfc;
+            text-align: left;
+            padding: 14px 16px;
+            font-size: 11px;
+            color: #7b838d;
+            font-weight: 600;
+            border-bottom: 1px solid #e8eaed;
+        }
+
+        td {
+            padding: 15px 16px;
+            font-size: 12px;
+            border-bottom: 1px solid #f0f1f3;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .badge-safe {
+            background: #ecfdf3;
+            color: #15803d;
+        }
+
+        .badge-fraud {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .empty-history {
+            text-align: center;
+            padding: 55px;
+            color: #999fa7;
+            font-size: 13px;
+        }
+
+        /* =========================
+           MODEL EVALUATION
+        ========================= */
+
+        .report-banner {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 24px;
+            margin-bottom: 22px;
+        }
+
+        .report-banner h3 {
+            font-size: 22px;
+            margin-bottom: 7px;
+        }
+
+        .report-banner p {
+            color: #818891;
+            font-size: 13px;
+        }
+
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .metric {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 9px;
+            padding: 20px;
+        }
+
+        .metric span {
+            color: #8a9199;
+            font-size: 12px;
+        }
+
+        .metric strong {
+            display: block;
+            font-size: 25px;
+            margin-top: 8px;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            margin-top: 22px;
+        }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 145px 1fr 60px;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .bar-label {
+            font-size: 12px;
+            color: #555d66;
+        }
+
+        .bar {
+            height: 9px;
+            background: #eef0f3;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: #2563eb;
+            border-radius: 20px;
+        }
+
+        .bar-value {
+            font-size: 11px;
+            text-align: right;
+            color: #777f88;
+        }
+
+        .best-model {
+            background: #eff6ff;
+        }
+
+        .best-model td:first-child {
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* =========================
+           CURVES
+        ========================= */
+
+        .curve {
+            width: 100%;
+            height: 250px;
+            position: relative;
+            border-left: 1px solid #dfe3e8;
+            border-bottom: 1px solid #dfe3e8;
+            margin-top: 10px;
+            background:
+                linear-gradient(#f4f5f7 1px, transparent 1px),
+                linear-gradient(90deg, #f4f5f7 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .curve svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+
+        @media(max-width: 1100px) {
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metric-row {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+        }
+
+        @media(max-width: 750px) {
+
+            .sidebar {
+                width: 180px;
+            }
+
+            .main {
+                margin-left: 180px;
+                width: calc(100% - 180px);
+                padding: 25px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+<div class="app">
+
+    <!-- =========================
+         SIDEBAR
+    ========================== -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <h1>
+                Transaction Fraud Detection
+            </h1>
+
+            <p>
+                Machine Learning Security System
+            </p>
+
+        </div>
+
+
+        <div class="nav-title">
+            Project
+        </div>
+
+
+        <ul class="nav">
+
+            <li>
+                <button
+                    class="nav-btn active"
+                    data-page="dashboard"
+                >
+                    Overview Dashboard
+                </button>
+            </li>
+
+
+            <li>
+                <button
+                    class="nav-btn"
+                    data-page="analysis"
+                >
+                    Transaction Analysis
+                </button>
+            </li>
+
+
+            <li>
+                <button
+                    class="nav-btn"
+                    data-page="history"
+                >
+                    Transaction History
+                </button>
+            </li>
+
+
+            <li>
+                <button
+                    class="nav-btn"
+                    data-page="reports"
+                >
+                    Model Evaluation
+                </button>
+            </li>
+
+        </ul>
+
+    </aside>
+
+
+    <!-- =========================
+         MAIN
+    ========================= -->
+
+    <main class="main">
+
+
+        <!-- =========================
+             DASHBOARD
+        ========================== -->
+
+        <section
+            id="dashboard"
+            class="page active"
+        >
+
+            <div class="page-header">
+
+                <h2>
+                    Overview Dashboard
+                </h2>
+
+                <p>
+                    Transaction fraud detection using machine learning
+                </p>
+
+            </div>
+
+
+            <div class="stats">
+
+
+                <div class="stat-card">
+
+                    <div class="label">
+                        Transactions Analyzed
+                    </div>
+
+                    <div
+                        class="value blue"
+                        id="totalTransactions"
+                    >
+                        0
+                    </div>
+
+                    <div class="small">
+                        Transactions analyzed by the ML model
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="label">
+                        Fraud Detected
+                    </div>
+
+                    <div
+                        class="value red"
+                        id="fraudTransactions"
+                    >
+                        0
+                    </div>
+
+                    <div class="small">
+                        Classified as fraudulent
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="label">
+                        Safe Transactions
+                    </div>
+
+                    <div
+                        class="value green"
+                        id="safeTransactions"
+                    >
+                        0
+                    </div>
+
+                    <div class="small">
+                        Classified as legitimate
+                    </div>
+
+                </div>
+
+
+                <div class="stat-card">
+
+                    <div class="label">
+                        Model
+                    </div>
+
+                    <div
+                        class="value"
+                        style="font-size:21px;"
+                    >
+                        XGBoost
+                    </div>
+
+                    <div class="small">
+                        Final selected model
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             TRANSACTION ANALYSIS
+        ========================== -->
+
+        <section
+            id="analysis"
+            class="page"
+        >
+
+            <div class="page-header">
+
+                <h2>
+                    Transaction Analysis
+                </h2>
+
+                <p>
+                    Enter transaction information for fraud prediction
+                </p>
+
+            </div>
+
+
+            <div class="analysis-layout">
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h3>
+                            Transaction Information
+                        </h3>
+
+                        <span>
+                            Required fields
+                        </span>
+
+                    </div>
+
+
+                    <div class="form-grid">
+
+
+                        <div class="field">
+
+                            <label>
+                                Account ID
+                            </label>
+
+                            <input
+                                id="anAccount"
+                                type="text"
+                                placeholder="Enter account ID"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Transaction Type
+                            </label>
+
+                            <select id="anType">
+
+                                <option value="">
+                                    Select transaction type
+                                </option>
+
+                                <option value="TRANSFER">
+                                    TRANSFER
+                                </option>
+
+                                <option value="CASH_OUT">
+                                    CASH_OUT
+                                </option>
+
+                                <option value="PAYMENT">
+                                    PAYMENT
+                                </option>
+
+                                <option value="DEBIT">
+                                    DEBIT
+                                </option>
+
+                                <option value="CASH_IN">
+                                    CASH_IN
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Step
+                            </label>
+
+                            <input
+                                id="anStep"
+                                type="number"
+                                value="1"
+                                min="1"
+                                placeholder="Transaction step"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Amount
+                            </label>
+
+                            <input
+                                id="anAmount"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="Enter transaction amount"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Sender Old Balance
+                            </label>
+
+                            <input
+                                id="anOld"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="Old sender balance"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Sender New Balance
+                            </label>
+
+                            <input
+                                id="anNew"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="New sender balance"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Receiver Account
+                            </label>
+
+                            <input
+                                id="anDest"
+                                type="text"
+                                placeholder="Receiver account"
+                            >
+
+                        </div>
+
+
+                        <div class="field">
+
+                            <label>
+                                Receiver Old Balance
+                            </label>
+
+                            <input
+                                id="anDOld"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="Old receiver balance"
+                            >
+
+                        </div>
+
+
+                        <div class="field full">
+
+                            <label>
+                                Receiver New Balance
+                            </label>
+
+                            <input
+                                id="anDNew"
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                placeholder="New receiver balance"
+                            >
+
+                        </div>
+
+                    </div>
+
+
+                    <button
+                        class="analyze-btn"
+                        onclick="runAnalysis()"
+                    >
+                        Analyze Transaction
+                    </button>
+
+                </div>
+
+
+                <!-- RESULT -->
+
+                <div class="card result-panel">
+
+                    <div class="card-header">
+
+                        <h3>
+                            Analysis Result
+                        </h3>
+
+                        <span>
+                            XGBoost
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="result-box"
+                        id="analysisResult"
+                    >
+
+                        <div class="result-icon">
+                            ✓
+                        </div>
+
+                        <h3>
+                            Ready for Analysis
+                        </h3>
+
+                        <p>
+                            Enter transaction details and select
+                            Analyze Transaction.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             TRANSACTION HISTORY
+        ========================== -->
+
+        <section
+            id="history"
+            class="page"
+        >
+
+            <div class="page-header">
+
+                <h2>
+                    Transaction History
+                </h2>
+
+                <p>
+                    Transactions analyzed during the current session
+                </p>
+
+            </div>
+
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Account
+                            </th>
+
+                            <th>
+                                Type
+                            </th>
+
+                            <th>
+                                Amount
+                            </th>
+
+                            <th>
+                                Probability
+                            </th>
+
+                            <th>
+                                Prediction
+                            </th>
+
+                            <th>
+                                Status
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="historyBody">
+                    </tbody>
+
+                </table>
+
+
+                <div
+                    id="emptyHistory"
+                    class="empty-history"
+                >
+                    No transactions have been analyzed yet.
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =========================
+             MODEL EVALUATION
+        ========================== -->
+
+        <section
+            id="reports"
+            class="page"
+        >
+
+            <div class="page-header">
+
+                <h2>
+                    Model Evaluation
+                </h2>
+
+            </div>
+
+
+            <div class="report-banner">
+
+                <h3>
+                    XGBoost Model Evaluation
+                </h3>
+
+            </div>
+
+
+            <!-- METRICS -->
+
+            <div class="metric-row">
+
+
+                <div class="metric">
+
+                    <span>
+                        Accuracy
+                    </span>
+
+                    <strong>
+                        99.98%
+                    </strong>
+
+                </div>
+
+
+                <div class="metric">
+
+                    <span>
+                        Precision
+                    </span>
+
+                    <strong>
+                        93.22%
+                    </strong>
+
+                </div>
+
+
+                <div class="metric">
+
+                    <span>
+                        Recall
+                    </span>
+
+                    <strong>
+                        86.98%
+                    </strong>
+
+                </div>
+
+
+                <div class="metric">
+
+                    <span>
+                        F1 Score
+                    </span>
+
+                    <strong>
+                        89.99%
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- MODEL COMPARISON -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Model Comparison
+                    </h3>
+
+                    <span>
+                        Threshold = 0.99
+                    </span>
+
+                </div>
+
+
+                <div class="table-container">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Model</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1</th>
+                                <th>ROC-AUC</th>
+                                <th>PR-AUC</th>
+
+                            </tr>
+
+                        </thead>
+
+
+                        <tbody>
+
+
+                            <tr class="best-model">
+
+                                <td>
+                                    XGBoost
+                                </td>
+
+                                <td>
+                                    0.9998
+                                </td>
+
+                                <td>
+                                    0.9322
+                                </td>
+
+                                <td>
+                                    0.8698
+                                </td>
+
+                                <td>
+                                    0.8999
+                                </td>
+
+                                <td>
+                                    0.9998
+                                </td>
+
+                                <td>
+                                    0.9632
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    CatBoost
+                                </td>
+
+                                <td>
+                                    0.9997
+                                </td>
+
+                                <td>
+                                    0.9093
+                                </td>
+
+                                <td>
+                                    0.8783
+                                </td>
+
+                                <td>
+                                    0.8935
+                                </td>
+
+                                <td>
+                                    0.9996
+                                </td>
+
+                                <td>
+                                    0.9570
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    Random Forest
+                                </td>
+
+                                <td>
+                                    0.9995
+                                </td>
+
+                                <td>
+                                    0.9990
+                                </td>
+
+                                <td>
+                                    0.5989
+                                </td>
+
+                                <td>
+                                    0.7489
+                                </td>
+
+                                <td>
+                                    0.9956
+                                </td>
+
+                                <td>
+                                    0.9479
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    Decision Tree
+                                </td>
+
+                                <td>
+                                    0.9997
+                                </td>
+
+                                <td>
+                                    0.8885
+                                </td>
+
+                                <td>
+                                    0.8734
+                                </td>
+
+                                <td>
+                                    0.8809
+                                </td>
+
+                                <td>
+                                    0.9366
+                                </td>
+
+                                <td>
+                                    0.7762
+                                </td>
+
+                            </tr>
+
+
+                            <tr>
+
+                                <td>
+                                    Logistic Regression
+                                </td>
+
+                                <td>
+                                    0.9972
+                                </td>
+
+                                <td>
+                                    0.2622
+                                </td>
+
+                                <td>
+                                    0.6360
+                                </td>
+
+                                <td>
+                                    0.3714
+                                </td>
+
+                                <td>
+                                    0.9874
+                                </td>
+
+                                <td>
+                                    0.5717
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+            <!-- F1 + FEATURE IMPORTANCE -->
+
+            <div class="report-grid">
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h3>
+                            F1 Score Comparison
+                        </h3>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            XGBoost
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:89.99%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.8999
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            CatBoost
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:89.35%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.8935
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            Decision Tree
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:88.09%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.8809
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            Random Forest
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:74.89%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.7489
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            Logistic Regression
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:37.14%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.3714
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h3>
+                            XGBoost Feature Importance
+                        </h3>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            newbalanceOrig
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:100%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.6003
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            type_PAYMENT
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:37.16%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.2231
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            oldbalanceOrg
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:12.29%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.0738
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            amount
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:5.99%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.0360
+                        </div>
+
+                    </div>
+
+
+                    <div class="bar-row">
+
+                        <div class="bar-label">
+                            type_TRANSFER
+                        </div>
+
+                        <div class="bar">
+
+                            <div
+                                class="bar-fill"
+                                style="width:3.83%"
+                            ></div>
+
+                        </div>
+
+                        <div class="bar-value">
+                            0.0230
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ROC + PR CURVES -->
+
+            <div class="report-grid">
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h3>
+                            ROC Curve
+                        </h3>
+
+                        <span>
+                            XGBoost ROC-AUC: 0.9998
+                        </span>
+
+                    </div>
+
+
+                    <div class="curve">
+
+                        <svg viewBox="0 0 500 250">
+
+                            <line
+                                x1="0"
+                                y1="250"
+                                x2="500"
+                                y2="0"
+                                stroke="#d7dbe0"
+                                stroke-width="2"
+                                stroke-dasharray="7 7"
+                            />
+
+                            <polyline
+                                points="
+                                0,250
+                                15,105
+                                35,65
+                                70,38
+                                110,25
+                                170,15
+                                250,10
+                                350,5
+                                500,2
+                                "
+                                fill="none"
+                                stroke="#2563eb"
+                                stroke-width="4"
+                            />
+
+                        </svg>
+
+                    </div>
+
+                </div>
+
+
+                <div class="card">
+
+                    <div class="card-header">
+
+                        <h3>
+                            Precision-Recall Curve
+                        </h3>
+
+                        <span>
+                            PR-AUC: 0.9632
+                        </span>
+
+                    </div>
+
+
+                    <div class="curve">
+
+                        <svg viewBox="0 0 500 250">
+
+                            <polyline
+                                points="
+                                0,15
+                                20,35
+                                40,48
+                                70,58
+                                100,72
+                                150,85
+                                210,103
+                                280,130
+                                350,155
+                                420,190
+                                500,220
+                                "
+                                fill="none"
+                                stroke="#dc2626"
+                                stroke-width="4"
+                            />
+
+                        </svg>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+
+<script>
+
+    /* =========================================================
+       PAGE NAVIGATION
+    ========================================================= */
+
+    const navButtons =
+        document.querySelectorAll(".nav-btn");
+
+    const pages =
+        document.querySelectorAll(".page");
+
+
+    navButtons.forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            const page =
+                button.dataset.page;
+
+            openPage(page);
+
+        });
+
+    });
+
+
+    function openPage(pageId) {
+
+        navButtons.forEach(button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.page === pageId
+            );
+
+        });
+
+
+        pages.forEach(page => {
+
+            page.classList.toggle(
+                "active",
+                page.id === pageId
+            );
+
+        });
+
+
+        window.scrollTo({
+            top: 0,
+            behavior: "instant"
+        });
+
+    }
+
+
+    /* =========================================================
+       TRANSACTION HISTORY
+    ========================================================= */
+
+    let transactionHistory =
+        JSON.parse(
+            localStorage.getItem(
+                "fraudTransactionHistory"
+            )
+        ) || [];
+
+
+    /* =========================================================
+       TRANSACTION KEY / DUPLICATE CLEANUP
+    ========================================================= */
+
+    function makeTransactionKey(
+        account,
+        type,
+        step,
+        amount,
+        oldBalance,
+        newBalance,
+        receiver,
+        receiverOld,
+        receiverNew
+    ) {
+
+        return [
+            account,
+            type,
+            Number(step),
+            Number(amount),
+            Number(oldBalance),
+            Number(newBalance),
+            receiver,
+            Number(receiverOld),
+            Number(receiverNew)
+        ].join("|");
+
+    }
+
+
+    function getStoredTransactionKey(item) {
+
+        if (item.transactionKey) {
+
+            return item.transactionKey;
+
+        }
+
+
+        return [
+            item.account || "",
+            item.type || "",
+            Number(item.amount || 0),
+            Number(item.prediction || 0),
+            Number(item.probability || 0).toFixed(10)
+        ].join("|");
+
+    }
+
+
+    function removeDuplicateHistory() {
+
+        const uniqueTransactions = [];
+
+        const seen = new Set();
+
+
+        transactionHistory.forEach(item => {
+
+            const key =
+                getStoredTransactionKey(item);
+
+
+            if (!seen.has(key)) {
+
+                seen.add(key);
+
+                uniqueTransactions.push(item);
+
+            }
+
+        });
+
+
+        transactionHistory =
+            uniqueTransactions;
+
+
+        localStorage.setItem(
+            "fraudTransactionHistory",
+            JSON.stringify(
+                transactionHistory
+            )
+        );
+
+    }
+
+
+    removeDuplicateHistory();
+
+
+    /* =========================================================
+       DASHBOARD
+    ========================================================= */
+
+    function updateDashboard() {
+
+        const total =
+            transactionHistory.length;
+
+
+        const fraud =
+            transactionHistory.filter(
+                item =>
+                    Number(item.prediction) === 1
+            ).length;
+
+
+        const safe =
+            total - fraud;
+
+
+        document.getElementById(
+            "totalTransactions"
+        ).textContent = total;
+
+
+        document.getElementById(
+            "fraudTransactions"
+        ).textContent = fraud;
+
+
+        document.getElementById(
+            "safeTransactions"
+        ).textContent = safe;
+
+    }
+
+
+    /* =========================================================
+       HISTORY TABLE
+    ========================================================= */
+
+    function updateHistory() {
+
+        const body =
+            document.getElementById(
+                "historyBody"
+            );
+
+
+        const empty =
+            document.getElementById(
+                "emptyHistory"
+            );
+
+
+        body.innerHTML = "";
+
+
+        if (
+            transactionHistory.length === 0
+        ) {
+
+            empty.style.display = "block";
+
+            return;
+
+        }
+
+
+        empty.style.display = "none";
+
+
+        transactionHistory
+            .slice()
+            .reverse()
+            .forEach(item => {
+
+                const row =
+                    document.createElement(
+                        "tr"
+                    );
+
+
+                const prediction =
+                    Number(
+                        item.prediction
+                    );
+
+
+                const status =
+                    prediction === 1
+                        ? "Fraudulent"
+                        : "Legitimate";
+
+
+                const badgeClass =
+                    prediction === 1
+                        ? "badge-fraud"
+                        : "badge-safe";
+
+
+                const probability =
+                    Number(
+                        item.probability
+                    );
+
+
+                row.innerHTML = `
+
+                    <td>
+                        ${item.account}
+                    </td>
+
+                    <td>
+                        ${item.type}
+                    </td>
+
+                    <td>
+                        ₹${Number(
+                            item.amount
+                        ).toLocaleString()}
+                    </td>
+
+                    <td>
+                        ${(probability * 100).toFixed(2)}%
+                    </td>
+
+                    <td>
+                        ${prediction}
+                    </td>
+
+                    <td>
+                        <span class="badge ${badgeClass}">
+                            ${status}
+                        </span>
+                    </td>
+
+                `;
+
+
+                body.appendChild(row);
+
+            });
+
+    }
+
+
+    /* =========================================================
+       TRANSACTION ANALYSIS
+    ========================================================= */
+
+    async function runAnalysis() {
+
+        const account =
+            document.getElementById(
+                "anAccount"
+            ).value.trim();
+
+
+        const type =
+            document.getElementById(
+                "anType"
+            ).value;
+
+
+        const step =
+            Number(
+                document.getElementById(
+                    "anStep"
+                ).value
+            );
+
+
+        const amount =
+            Number(
+                document.getElementById(
+                    "anAmount"
+                ).value
+            );
+
+
+        const oldBalance =
+            Number(
+                document.getElementById(
+                    "anOld"
+                ).value
+            );
+
+
+        const newBalance =
+            Number(
+                document.getElementById(
+                    "anNew"
+                ).value
+            );
+
+
+        const receiver =
+            document.getElementById(
+                "anDest"
+            ).value.trim();
+
+
+        const receiverOld =
+            Number(
+                document.getElementById(
+                    "anDOld"
+                ).value
+            );
+
+
+        const receiverNew =
+            Number(
+                document.getElementById(
+                    "anDNew"
+                ).value
+            );
+
+
+        if (
+
+            !account ||
+
+            !type ||
+
+            isNaN(step) ||
+
+            isNaN(amount) ||
+
+            isNaN(oldBalance) ||
+
+            isNaN(newBalance) ||
+
+            !receiver ||
+
+            isNaN(receiverOld) ||
+
+            isNaN(receiverNew)
+
+        ) {
+
+            alert(
+                "Please enter all transaction details."
+            );
+
+            return;
+
+        }
+
+
+        const result =
+            document.getElementById(
+                "analysisResult"
+            );
+
+
+        result.innerHTML = `
+
+            <div class="result-icon">
+                ...
+            </div>
+
+            <h3>
+                Analyzing Transaction
+            </h3>
+
+            <p>
+                Sending transaction data to the
+                XGBoost fraud detection model.
+            </p>
+
+        `;
+
+
+        const payload = {
+
+            step: step,
+
+            type: type,
+
+            amount: amount,
+
+            nameOrig: account,
+
+            oldbalanceOrg: oldBalance,
+
+            newbalanceOrig: newBalance,
+
+            nameDest: receiver,
+
+            oldbalanceDest: receiverOld,
+
+            newbalanceDest: receiverNew
+
+        };
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "http://127.0.0.1:5000/fraud/predict",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body:
+                            JSON.stringify(
+                                payload
+                            )
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Server returned an error."
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            console.log(
+                "API Response:",
+                data
+            );
+
+
+            if (
+                !Array.isArray(data) ||
+                data.length === 0
+            ) {
+
+                throw new Error(
+                    "Invalid response received from Flask API."
+                );
+
+            }
+
+
+            const transaction =
+                data[0];
+
+
+            const prediction =
+                Number(
+                    transaction.prediction
+                );
+
+
+            const probability =
+                Number(
+                    transaction.fraud_probability
+                );
+
+
+            console.log(
+                "Prediction:",
+                prediction
+            );
+
+
+            console.log(
+                "Fraud Probability:",
+                probability
+            );
+
+
+            if (
+                !Number.isFinite(prediction) ||
+                !Number.isFinite(probability)
+            ) {
+
+                throw new Error(
+                    "Model returned an invalid prediction or probability."
+                );
+
+            }
+
+
+            const isFraud =
+                prediction === 1;
+
+
+            const percentage =
+                (
+                    probability * 100
+                ).toFixed(2);
+
+
+            /* =================================================
+               ALWAYS SHOW THE PREDICTION
+            ================================================= */
+
+            if (isFraud) {
+
+                result.innerHTML = `
+
+                    <div
+                        class="result-icon"
+                        style="
+                            background:#fef2f2;
+                            color:#dc2626;
+                        "
+                    >
+                        !
+                    </div>
+
+
+                    <h3 class="fraud-result">
+                        Fraudulent Transaction
+                    </h3>
+
+
+                    <p>
+                        The XGBoost model classified
+                        this transaction as fraudulent.
+                    </p>
+
+
+                    <div class="prediction-value">
+
+                        Prediction:
+
+                        <strong class="fraud-result">
+                            1
+                        </strong>
+
+                    </div>
+
+
+                    <div class="probability">
+
+                        Fraud Probability
+
+                        <strong class="fraud-result">
+                            ${percentage}%
+                        </strong>
+
+                    </div>
+
+
+                    <div class="risk-line">
+
+                        <div
+                            class="risk-fill"
+                            style="
+                                width:${Math.min(
+                                    probability * 100,
+                                    100
+                                )}%;
+                                background:#dc2626;
+                            "
+                        ></div>
+
+                    </div>
+
+                `;
+
+            } else {
+
+                result.innerHTML = `
+
+                    <div
+                        class="result-icon"
+                        style="
+                            background:#ecfdf3;
+                            color:#16a34a;
+                        "
+                    >
+                        ✓
+                    </div>
+
+
+                    <h3 class="safe-result">
+                        Legitimate Transaction
+                    </h3>
+
+
+                    <p>
+                        The XGBoost model classified
+                        this transaction as legitimate.
+                    </p>
+
+
+                    <div class="prediction-value">
+
+                        Prediction:
+
+                        <strong class="safe-result">
+                            0
+                        </strong>
+
+                    </div>
+
+
+                    <div class="probability">
+
+                        Fraud Probability
+
+                        <strong class="safe-result">
+                            ${percentage}%
+                        </strong>
+
+                    </div>
+
+
+                    <div class="risk-line">
+
+                        <div
+                            class="risk-fill"
+                            style="
+                                width:${Math.min(
+                                    probability * 100,
+                                    100
+                                )}%;
+                                background:#16a34a;
+                            "
+                        ></div>
+
+                    </div>
+
+                `;
+
+            }
+
+
+            /* =================================================
+               SAVE ONLY IF IT IS A NEW TRANSACTION
+               
+               IMPORTANT:
+               This check happens AFTER the prediction is shown.
+               So duplicate transactions still get a prediction,
+               but they are not added to History again.
+            ================================================= */
+
+            const transactionKey =
+                makeTransactionKey(
+                    account,
+                    type,
+                    step,
+                    amount,
+                    oldBalance,
+                    newBalance,
+                    receiver,
+                    receiverOld,
+                    receiverNew
+                );
+
+
+            const alreadyExists =
+                transactionHistory.some(
+                    item =>
+                        item.transactionKey ===
+                        transactionKey
+                );
+
+
+            if (!alreadyExists) {
+
+                transactionHistory.push({
+
+                    transactionKey:
+                        transactionKey,
+
+                    account:
+                        account,
+
+                    type:
+                        type,
+
+                    step:
+                        step,
+
+                    amount:
+                        amount,
+
+                    oldBalance:
+                        oldBalance,
+
+                    newBalance:
+                        newBalance,
+
+                    receiver:
+                        receiver,
+
+                    receiverOld:
+                        receiverOld,
+
+                    receiverNew:
+                        receiverNew,
+
+                    probability:
+                        probability,
+
+                    prediction:
+                        prediction,
+
+                    time:
+                        new Date().toLocaleString()
+
+                });
+
+
+                localStorage.setItem(
+                    "fraudTransactionHistory",
+                    JSON.stringify(
+                        transactionHistory
+                    )
+                );
+
+
+                updateDashboard();
+
+                updateHistory();
+
+            }
+
+        }
+
+
+        catch (error) {
+
+            console.error(
+                "Analysis Error:",
+                error
+            );
+
+
+            result.innerHTML = `
+
+                <div
+                    class="result-icon"
+                    style="
+                        background:#fef2f2;
+                        color:#dc2626;
+                    "
+                >
+                    !
+                </div>
+
+
+                <h3 class="fraud-result">
+                    Analysis Error
+                </h3>
+
+
+                <p>
+                    ${error.message}
+                </p>
+
+
+                <p style="margin-top:10px;">
+                    Make sure the Flask server is
+                    running on port 5000.
+                </p>
+
+            `;
+
+        }
+
+    }
+
+
+    /* =========================================================
+       INITIAL LOAD
+    ========================================================= */
+
+    updateDashboard();
+
+    updateHistory();
+
+</script>
+
+</body>
+
+</html>
